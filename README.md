@@ -110,6 +110,37 @@ other ports, set `CORS_ORIGIN` in `.env` and `NEXT_PUBLIC_API_URL` in `frontend/
 Without `ANTHROPIC_API_KEY` the app still loads data, profiles tables, detects relationships and
 shows heuristic suggestions, but it cannot answer questions.
 
+### Run with Docker
+
+The quickest way to run the app on another computer needs only Git and
+[Docker](https://docs.docker.com/get-docker/) (Docker Desktop or Docker Engine with Compose v2):
+
+```bash
+git clone https://github.com/talluvton/ai-data-analyst-agent.git
+cd ai-data-analyst-agent
+cp .env.example .env            # then set ANTHROPIC_API_KEY in .env
+docker compose up --build -d    # backend: http://localhost:8010 · frontend: http://localhost:3001
+docker compose down             # stop and remove the containers
+```
+
+Or use the scripts in `scripts/`. They check that Docker is installed and running, that `.env`
+exists and that ports 3001 and 8010 are free, then build, start, wait until both services are
+healthy and print the URL. The stop scripts stop only this project's containers.
+
+| OS | Start | Stop |
+|---|---|---|
+| Windows (PowerShell) | `powershell -ExecutionPolicy Bypass -File scripts\start.ps1` | `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1` |
+| macOS / Linux | `bash scripts/start.sh` | `bash scripts/stop.sh` |
+
+Open http://localhost:3001 once `docker compose ps` shows both services as `healthy`. Compose
+passes `.env` to the backend container at runtime only; the key is never copied into an image. The
+backend image contains the Claude Agent SDK with its bundled Claude Code CLI, the Agent Skills and
+DuckDB. Data stays in memory, so `docker compose down` (or a restart) discards all workspaces.
+
+> **Platform status:** the Docker setup and scripts were tested on Windows (Docker Desktop). macOS
+> (including Apple Silicon) and Linux have not been verified on native machines yet. All images and
+> locked dependencies are available for `linux/amd64` and `linux/arm64`, so they are expected to work.
+
 ### Configuration
 
 | Variable | Default | Purpose |
@@ -212,6 +243,7 @@ backend/
 frontend/        Next.js app: app/, components/, lib/ (API client, SSE, chat state), tests/
 demo-data/       two small CSV files for manual testing
 docs/            manual testing guide with expected answers
+scripts/         Docker start/stop scripts (PowerShell and Bash)
 ```
 
 See `requirements.md` for the full specification and `CLAUDE.md` for contributor rules.

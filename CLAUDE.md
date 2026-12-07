@@ -32,6 +32,7 @@ tables or columns.
   them, or make any other paid model request, without the user's explicit approval.**
 - Lint/format: `uv run ruff check . && uv run ruff format .`
 - Type check: `uv run mypy`
+- Docker: `docker compose up --build -d` · `docker compose down` (key from root `.env` at runtime only)
 - Frontend: `cd frontend && npm install && npm run dev` · `npm test` · `npm run lint` · `npm run typecheck` · `npm run build`
 
 ## Architectural rules (do not violate)
