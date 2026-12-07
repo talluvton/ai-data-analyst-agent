@@ -1,0 +1,154 @@
+[
+  {
+    "id": "order_count",
+    "question": "How many orders are there in total?",
+    "sql": "SELECT COUNT(*) AS value FROM orders",
+    "tolerance_pct": 0,
+    "expected": 4000
+  },
+  {
+    "id": "top_category_revenue",
+    "question": "Which product category generated the most revenue (quantity \u00d7 unit price)?",
+    "sql": "SELECT p.category AS key, SUM(i.quantity * i.unit_price) AS value FROM order_items i JOIN products p ON p.product_id = i.product_id GROUP BY 1 ORDER BY 2 DESC",
+    "tolerance_pct": 1.5,
+    "expected": [
+      {
+        "key": "Electronics",
+        "value": 1505123.58
+      },
+      {
+        "key": "Home",
+        "value": 385717.71
+      },
+      {
+        "key": "Sports",
+        "value": 277569.83
+      },
+      {
+        "key": "Toys",
+        "value": 160557.45
+      },
+      {
+        "key": "Beauty",
+        "value": 57709.19
+      },
+      {
+        "key": "Books",
+        "value": 47442.0
+      }
+    ]
+  },
+  {
+    "id": "shipping_by_region",
+    "question": "What is the total shipping cost per customer region?",
+    "sql": "SELECT c.region AS key, SUM(o.shipping_cost) AS value FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE c.region IS NOT NULL GROUP BY 1 ORDER BY 1",
+    "tolerance_pct": 0.5,
+    "trap": "Summing shipping_cost after joining order_items double-counts it.",
+    "expected": [
+      {
+        "key": "Central",
+        "value": 3499.72
+      },
+      {
+        "key": "East",
+        "value": 4136.71
+      },
+      {
+        "key": "North",
+        "value": 11700.69
+      },
+      {
+        "key": "South",
+        "value": 4299.01
+      },
+      {
+        "key": "West",
+        "value": 5937.79
+      }
+    ]
+  },
+  {
+    "id": "total_shipping_2025",
+    "question": "What was the total shipping cost of orders placed in 2025?",
+    "sql": "SELECT SUM(shipping_cost) AS value FROM orders WHERE year(order_date) = 2025",
+    "tolerance_pct": 0.5,
+    "expected": 14845.49
+  },
+  {
+    "id": "avg_order_value",
+    "question": "What is the average order value (sum of item quantity \u00d7 unit price per order)?",
+    "sql": "SELECT AVG(v) AS value FROM ( SELECT order_id, SUM(quantity * unit_price) AS v FROM order_items GROUP BY 1)",
+    "tolerance_pct": 2,
+    "expected": 609.0416
+  },
+  {
+    "id": "busiest_month",
+    "question": "Which calendar month (across both years) had the most orders?",
+    "sql": "SELECT month(order_date) AS key, COUNT(*) AS value FROM orders GROUP BY 1 ORDER BY 2 DESC",
+    "tolerance_pct": 0,
+    "expected": [
+      {
+        "key": 12,
+        "value": 652
+      },
+      {
+        "key": 11,
+        "value": 521
+      },
+      {
+        "key": 10,
+        "value": 334
+      },
+      {
+        "key": 8,
+        "value": 315
+      },
+      {
+        "key": 6,
+        "value": 307
+      },
+      {
+        "key": 9,
+        "value": 296
+      },
+      {
+        "key": 5,
+        "value": 291
+      },
+      {
+        "key": 4,
+        "value": 290
+      },
+      {
+        "key": 7,
+        "value": 275
+      },
+      {
+        "key": 3,
+        "value": 272
+      },
+      {
+        "key": 1,
+        "value": 255
+      },
+      {
+        "key": 2,
+        "value": 192
+      }
+    ]
+  },
+  {
+    "id": "repeat_customer_share",
+    "question": "What percentage of customers who ordered placed more than one order?",
+    "sql": "SELECT 100.0 * COUNT_IF(n > 1) / COUNT(*) AS value FROM ( SELECT customer_id, COUNT(*) n FROM orders GROUP BY 1)",
+    "tolerance_pct": 1,
+    "expected": 89.4191
+  },
+  {
+    "id": "orphan_items",
+    "question": "How many order item rows reference a product that does not exist?",
+    "sql": "SELECT COUNT(*) AS value FROM order_items i WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.product_id = i.product_id)",
+    "tolerance_pct": 0,
+    "expected": 15
+  }
+]

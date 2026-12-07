@@ -1,0 +1,56 @@
+[project]
+name = "data-analyst-agent"
+version = "1.0.0"
+description = "AI data analyst: multi-table CSV analysis with a single Claude Agent SDK agent, MCP tools and Agent Skills."
+readme = "../README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "claude-agent-sdk==0.2.190",
+    "duckdb>=1.5.5",
+    "fastapi>=0.115",
+    "pandas>=3.0.5",
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.2.2",
+    "python-multipart>=0.0.20",
+    "sqlglot>=27.0",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.15",
+    "pandas-stubs",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.11",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "eval: live agent evaluations (paid API calls; also require RUN_LIVE_EVALS=1)",
+    "cli: runs the real bundled Claude Code CLI against the local mock Messages API (offline)",
+]
+addopts = "-m 'not eval' -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "T20"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+warn_unused_ignores = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+files = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]

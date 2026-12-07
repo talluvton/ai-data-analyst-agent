@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  /* Brand: a refined indigo-violet. White text on brand-600 is 5.5:1. */
+  --color-brand-50: #f5f4ff;
+  --color-brand-100: #ecebfe;
+  --color-brand-200: #dbd8fd;
+  --color-brand-300: #bdb6fa;
+  --color-brand-400: #9b8ff5;
+  --color-brand-500: #7d6cee;
+  --color-brand-600: #6650e3;
+  --color-brand-700: #5540c8;
+  --color-brand-800: #4634a2;
+  --color-brand-900: #392d7f;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 24px -8px rgb(15 23 42 / 0.12);
+}
+
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details[open] > summary .chevron { transform: rotate(90deg); }
+
+
+/* Markdown answers (no typography plugin: minimal, explicit styles). */
+.prose-answer > * + * { margin-top: 0.75rem; }
+.prose-answer h1, .prose-answer h2, .prose-answer h3 { font-weight: 600; color: var(--color-slate-900); }
+.prose-answer h1 { font-size: 1.125rem; }
+.prose-answer h2, .prose-answer h3 { font-size: 1rem; }
+.prose-answer ul { list-style: disc; padding-inline-start: 1.25rem; }
+.prose-answer ol { list-style: decimal; padding-inline-start: 1.25rem; }
+.prose-answer li + li { margin-top: 0.2rem; }
+.prose-answer strong { font-weight: 600; color: var(--color-slate-900); }
+.prose-answer code { font-family: var(--font-mono); font-size: 0.8em; background: var(--color-slate-100); border-radius: 0.25rem; padding: 0.05rem 0.3rem; }
+.prose-answer pre { overflow-x: auto; background: var(--color-slate-900); color: var(--color-slate-100); border-radius: 0.5rem; padding: 0.6rem 0.75rem; }
+.prose-answer pre code { background: transparent; padding: 0; color: inherit; }
+.prose-answer table { border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; border: 1px solid var(--color-slate-200); border-radius: 0.5rem; overflow: hidden; }
+.prose-answer th, .prose-answer td { border-bottom: 1px solid var(--color-slate-100); padding: 0.375rem 0.75rem; text-align: start; }
+.prose-answer tr:last-child td { border-bottom: 0; }
+.prose-answer th { background: var(--color-slate-50); font-weight: 600; }
+.prose-answer a { color: var(--color-brand-700); text-decoration: underline; }
+.prose-answer blockquote { border-inline-start: 3px solid var(--color-brand-200); padding-inline-start: 0.75rem; color: var(--color-slate-600); }

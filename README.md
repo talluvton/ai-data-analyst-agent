@@ -1,130 +1,217 @@
 # AI Data Analyst Agent
 
-An interactive AI agent for analyzing CSV datasets using natural language.
+Load one to five related CSV files, review how the tables connect, and ask questions in English or
+Hebrew. A single Claude agent answers by inspecting the data and running read-only SQL. Every answer
+comes with the SQL that actually ran, the result table and, when useful, an interactive chart.
 
-Users can upload a CSV file, ask questions about the data, continue with follow-up questions, and request visualizations. The agent uses **Claude Agent SDK** and dynamically decides which tools to use based on the user's request.
+- **Backend:** Python 3.12, FastAPI, Claude Agent SDK, DuckDB, Pandas, sqlglot, Pydantic (managed with `uv`)
+- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Recharts
+- **Runs locally.** Data is kept in memory only, with no database, auth or extra infrastructure.
 
-## How It Works
+## Features
 
-```text
-User uploads CSV
-        ↓
-User asks a question
-        ↓
-Claude Agent
-        ↓
-Decides what information or analysis is needed
-        ↓
-Chooses and calls the appropriate MCP tool
-        ↓
-Receives the tool result
-        ↓
-Continues analyzing if needed
-        ↓
-Returns the final answer
-        ↓
-Creates a visualization when useful
-```
-
-The conversation is stateful, so follow-up questions can refer to previous answers without repeating the full context.
-
-## Why It Is an Agent
-
-The analysis flow is not hardcoded.
-
-Claude decides at runtime:
-
-- whether the dataset needs to be inspected
-- which SQL analysis should be performed
-- whether additional tool calls are required
-- whether a visualization would improve the answer
-- when enough information has been collected to respond
-
-This creates an iterative **reason → act → observe → continue** workflow rather than a fixed request-response pipeline.
-
-## Tools
-
-The agent has three custom MCP tools:
-
-### `inspect_dataset`
-
-Inspects the uploaded CSV and returns metadata such as columns, data types, missing values, row count, and sample records.
-
-### `query_dataset`
-
-Executes read-only SQL queries against the dataset using **DuckDB**.
-
-The agent generates the SQL dynamically according to the user's question.
-
-### `create_chart`
-
-Creates a visualization from the analyzed data using **Matplotlib**.
-
-Supported chart types:
-
-- Bar
-- Line
-- Pie
-- Scatter
+- **Upload 1–5 CSVs** (UTF-8, UTF-8 with BOM or Windows-1255; comma, semicolon, tab or pipe delimited;
+  single-column files supported).
+- **Lossless ingestion.** Values are never trimmed, cleaned, deduplicated or imputed. Columns only get
+  a numeric, date or boolean type when every value converts exactly, so identifiers like `00123`
+  stay text. Data quality issues are reported, not fixed.
+- **Automatic overview:** types, semantic roles, missing values, duplicates, statistics, sample rows
+  and data quality findings.
+- **Relationship detection and review.** Single-column relationships come with a heuristic confidence
+  score, a strictly verified cardinality (1:1, 1:N or N:M) and evidence (overlap, duplicates, orphans,
+  null keys). You can confirm, reject, edit or add them. **Rejected relationships cannot be used by the
+  agent**; the SQL guard enforces this, including through aliases, CTEs, subqueries, USING and NATURAL.
+- **Agent analysis** with four tools (`inspect_dataset`, `inspect_relationships`, `query_dataset`,
+  `create_chart`) and three on-demand Agent Skills (`data-analysis`, `relational-analysis`,
+  `data-visualization`). The agent decides which to use.
+- **Live activity stream** over Server-Sent Events: skills loaded, tools run, durations, errors and
+  answer text as it arrives. Nothing is simulated.
+- **Grounded results:** executed SQL with a copy button, join warnings, sortable result tables and
+  Recharts charts (bar, line, area, pie, scatter).
+- **Suggested questions:** one tool-less AI call with a deterministic fallback, refreshed without AI
+  when you change relationships.
+- **Follow-up questions**, conversation reset (keeps data and relationships) and workspace replacement.
+- **English UI.** Questions can be English or Hebrew, and answers come back in the language of the
+  question with right-to-left rendering.
 
 ## Architecture
 
+The backend runs one **Claude Agent SDK** agent per workspace. The agent has no file, shell or web
+access. Its only capabilities are four in-process **MCP tools** over a per-workspace **DuckDB**
+database, plus three **Agent Skills** (Markdown methodology files packaged as a local SDK plugin)
+that it loads on demand. Every number, table and chart shown to the user comes from a real tool
+execution, and tool activity streams to the browser over Server-Sent Events.
+
 ```text
-Gradio UI
-    ↓
-Claude Agent SDK
-    ↓
-Claude
-    ↓
-MCP Tools
- ┌───────────────┬───────────────┬──────────────┐
- │               │               │              │
-inspect_dataset  query_dataset   create_chart
- │               │               │
- └───────────────┴───────────────┘
-                 ↓
-       Pandas + DuckDB + Matplotlib
-                 ↓
-                CSV
+Next.js UI ──REST/SSE──▶ FastAPI (api/) ──▶ agent/ ──▶ Claude Agent SDK (bundled CLI)
+                               │               │            │  tools: Skill + 4 MCP tools
+                               │               ▼            ▼
+                               └──────────▶ data/  ◀── MCP tools (in-process)
+                                     ingestion · DuckDB (hardened) · profiling ·
+                                     relationships · SQL guard · charts
 ```
 
-## Tech Stack
+| Layer | Responsibility |
+|---|---|
+| `app/agent/prompt.py` | Role, grounding, untrusted-data and language rules, tool contract |
+| `app/agent/skills_plugin/skills/*/SKILL.md` | Methodology loaded on demand (analysis, joins, charts) |
+| `app/agent/tools.py` | The four MCP tools: structured JSON results, actionable errors, UI artifacts |
+| `app/data/` | Enforcement: SQL guard, rejected-relationship blocking, limits, data integrity |
+| `app/workspaces.py` | Per-workspace DuckDB connection, temp dirs, relationships, transcript, idle TTL |
 
-- Python
-- Claude Agent SDK
-- Claude
-- MCP
-- Gradio
-- Pandas
-- DuckDB
-- Matplotlib
-- uv
+**Security model (summary)**
 
-## Run Locally
+- The agent's tools are exactly `Skill` plus the four `mcp__data__*` tools.
+  - File, shell, web and subagent tools are disabled.
+  - A `PreToolUse` allow-list gate denies anything else.
+  - A fail-closed init self-check aborts the turn if the CLI reports any other tool, skill, plugin or MCP server.
+- Each workspace gets its own temporary `cwd` and Claude config directory.
+  - `setting_sources=[]` and `strict_mcp_config`.
+  - Bundled skills and built-in plugins are disabled.
+  - User messages starting with `/` are sent as text.
+- SQL has two layers of protection:
+  - sqlglot AST validation: a single SELECT/WITH over workspace tables only, with no table functions, file paths or denylisted functions.
+  - A hardened DuckDB: no external access or extensions, locked configuration, memory and thread limits, timeout via `interrupt()`, row caps.
+- CSV content, column names and tool results are treated as untrusted data.
+- Logs carry metadata only: never secrets, cell values, result rows or raw SQL (a SQL fingerprint is logged instead).
 
-Install dependencies:
+## Setup
+
+Prerequisites: Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node.js 20+ with npm.
+
+**1. Configure your Anthropic API key.** Copy the example file and replace the placeholder with
+your key from the [Anthropic Console](https://console.anthropic.com/). `.env` is git-ignored; never
+commit it.
 
 ```bash
+cp .env.example .env            # Windows (PowerShell): Copy-Item .env.example .env
+# then edit .env:  ANTHROPIC_API_KEY=sk-ant-...
+```
+
+**2. Start the backend** on http://localhost:8010:
+
+```bash
+cd backend
 uv sync
+uv run uvicorn app.main:app --port 8010 --reload
 ```
 
-Create a `.env` file:
-
-```env
-ANTHROPIC_API_KEY=your_api_key_here
-```
-
-Run the application:
+**3. Start the frontend** on http://localhost:3001, in a second terminal:
 
 ```bash
-uv run python src/main.py
+cd frontend
+npm install
+npm run dev                     # production: npm run build && npm start
 ```
 
-## Project Structure
+Open http://localhost:3001. The backend reads `.env` from the repository root and, by default,
+accepts requests from `http://localhost:3001`; the frontend calls `http://localhost:8010`. To use
+other ports, set `CORS_ORIGIN` in `.env` and `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.
+Without `ANTHROPIC_API_KEY` the app still loads data, profiles tables, detects relationships and
+shows heuristic suggestions, but it cannot answer questions.
+
+### Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | – | Required for the agent and AI suggestions |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8010` | Backend URL used by the frontend (`frontend/.env.local`) |
+| `MODEL` | `claude-sonnet-5-5` | Model used by the agent |
+| `AI_SUGGESTIONS` | `true` | Use one AI call for suggested questions (heuristics otherwise) |
+| `CORS_ORIGIN` | `http://localhost:3001` | Allowed frontend origin |
+| `MAX_FILE_MB` / `MAX_TOTAL_MB` | `50` / `200` | Upload size limits |
+| `MAX_COLUMNS` / `MAX_ROWS` | `200` / `2000000` | Table shape limits |
+| `QUERY_TIMEOUT_S` | `15` | Per-query timeout |
+| `DUCKDB_MEMORY_LIMIT` / `DUCKDB_THREADS` | `512MB` / `2` | DuckDB resource limits |
+| `WORKSPACE_TTL_MIN` / `MAX_WORKSPACES` | `60` / `20` | Idle expiry and concurrent workspace cap |
+| `AGENT_MAX_TURNS` | `20` | Upper bound on agent steps per question |
+| `LOG_LEVEL` | `INFO` | Log level |
+
+## Privacy
+
+To answer questions, the backend sends the following to Anthropic's API:
+- your questions;
+- table and column names;
+- data profiles, including up to five sample rows per table;
+- the results of queries the agent runs.
+
+Uploaded files stay on your machine, in memory, until the workspace is deleted or expires. The UI
+shows this notice next to the upload area and the question box.
+
+## Testing
+
+```bash
+cd backend
+uv run pytest                      # unit + integration, fully offline (no paid calls)
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+cd frontend
+npm test && npm run lint && npm run typecheck && npm run build
+```
+
+The backend suite includes:
+- the SQL guard (about 80 positive and negative cases, including rejected-relationship bypass attempts);
+- ingestion: encodings, Hebrew, leading zeros and no modification of values;
+- DuckDB hardening, timeouts and cancellation;
+- profiling, relationships and charts;
+- ground-truth reproduction;
+- logging hygiene;
+- the REST API and resource cleanup;
+- **agent turns through the real bundled Claude Code CLI against a local mock Messages API**
+  (`tests/support/mock_anthropic.py`, marker `cli`). These verify streaming, skill and tool events,
+  sandboxing, session resume and reset, slash-command neutralization and the fail-closed init check,
+  without network access or cost.
+
+**Live agent evaluations** (`tests/evals`) call the real model and cost money. They are disabled by
+default and run only with both the marker and an explicit opt-in:
+
+```bash
+RUN_LIVE_EVALS=1 uv run pytest -m eval
+```
+
+They upload the e-commerce test fixtures, check answers against `tests/fixtures/ground_truth.json`
+and cover:
+- double-counting;
+- rejected relationships;
+- charts and follow-ups;
+- Hebrew answers;
+- prompt injection inside CSV content.
+
+**Test fixtures.** `backend/tests/fixtures/ecommerce/` (500 customers, 60 products, 4,000 orders,
+8,971 order items) is used only by automated tests and evals; the app never loads it. It is synthetic,
+generated deterministically by `uv run python -m tests.fixtures.generate` (seed 42), and contains
+intentional quality issues: missing regions, a leading-zero customer code, 8 duplicate rows, 15 orphan
+product keys, mixed decimal formats, and an order-level shipping cost that double-counts if summed
+after joining order items.
+
+## Example: `demo-data/`
+
+`demo-data/` contains two small CSV files: `customers.csv` (10 customers) and `orders.csv`
+(28 orders). [`docs/manual-testing.md`](docs/manual-testing.md) lists five example questions with
+independently calculated expected answers.
+
+1. Open http://localhost:3001 and upload both files.
+2. Review the table overview, then open **Relationships** and confirm the detected
+   `orders.customer_id → customers.customer_id` (1:N) relationship.
+3. Ask "What is the total revenue by region? Show it as a bar chart." The agent joins the two
+   tables, answers with the totals (East 801.00, North 791.96, West 447.00, South 382.00) and shows
+   a bar chart. The same question in Hebrew, "מה סך ההכנסות לפי אזור? הצג כתרשים עמודות", gets a
+   Hebrew answer with the same numbers.
+4. Expand **SQL executed** and **Agent activity** to see the query that ran and the skills and tools
+   the agent used.
+
+## Project layout
 
 ```text
-src/
-├── main.py
-├── agent.py
-└── tools.py
+backend/
+  app/api/       REST + SSE routes (thin)
+  app/agent/     system prompt, SDK options and sandbox, MCP tools, agent turns, suggestions, skills
+  app/data/      CSV ingestion, hardened DuckDB, profiling, relationships, SQL guard, charts
+  app/models/    Pydantic API and tool models
+  tests/         unit, integration (incl. real CLI + mock API), opt-in live evals, fixtures
+frontend/        Next.js app: app/, components/, lib/ (API client, SSE, chat state), tests/
+demo-data/       two small CSV files for manual testing
+docs/            manual testing guide with expected answers
 ```
+
+See `requirements.md` for the full specification and `CLAUDE.md` for contributor rules.
