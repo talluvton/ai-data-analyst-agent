@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from app.agent.tools import DataTools
-from app.config import Settings
-from app.workspaces import Workspace, WorkspaceStore
+from agent.tools import DataTools
+from config import Settings
 from tests.conftest import ecommerce_files
+from workspace import Workspace, WorkspaceStore
 
 
 @pytest.fixture

@@ -22,9 +22,9 @@ from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.qualify import qualify
 from sqlglot.optimizer.scope import Scope, traverse_scope, walk_in_scope
 
-from app.errors import SqlGuardError
-from app.logging_config import sql_fingerprint
-from app.models.relationships import Relationship
+from errors import SqlGuardError
+from logging_config import sql_fingerprint
+from models.relationships import Relationship
 
 log = logging.getLogger(__name__)
 

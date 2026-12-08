@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.data.ingestion import (
+from data.ingestion import (
     Limits,
     UploadedFile,
     decode,
@@ -10,7 +10,7 @@ from app.data.ingestion import (
     make_table_names,
     parse_files,
 )
-from app.errors import FileTooLargeError, InvalidCsvError, TooManyFilesError
+from errors import FileTooLargeError, InvalidCsvError, TooManyFilesError
 from tests.conftest import csv_file
 
 

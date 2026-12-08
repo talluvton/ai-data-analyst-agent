@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, SecretStr
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseModel):

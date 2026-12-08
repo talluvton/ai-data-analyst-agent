@@ -12,16 +12,16 @@ import uuid
 from dataclasses import dataclass
 from typing import Literal
 
-from app.data.database import WorkspaceDatabase, quote_ident
-from app.data.profiling import type_family
-from app.errors import InvalidRelationshipError
-from app.models.relationships import (
+from data.database import WorkspaceDatabase, quote_ident
+from data.profiling import type_family
+from errors import InvalidRelationshipError
+from models.relationships import (
     Cardinality,
     Relationship,
     RelationshipEvidence,
     RelationshipStatus,
 )
-from app.models.workspace import QualityFinding, TableProfile
+from models.workspace import QualityFinding, TableProfile
 
 log = logging.getLogger(__name__)
 

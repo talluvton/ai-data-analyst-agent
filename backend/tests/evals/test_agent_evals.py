@@ -19,8 +19,8 @@ from typing import Any
 import httpx
 import pytest
 
-from app.config import load_settings
-from app.main import create_app
+from config import load_settings
+from main import create_app
 from tests.conftest import GROUND_TRUTH as GROUND_TRUTH_PATH
 from tests.conftest import upload_ecommerce
 from tests.integration.conftest import parse_sse

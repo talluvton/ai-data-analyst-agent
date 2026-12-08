@@ -16,11 +16,11 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 
-COPY app ./app
+COPY . .
 
 # Run as an unprivileged user. Workspaces live in memory and in /tmp only.
 RUN useradd --create-home --uid 1000 analyst
 USER analyst
 
 EXPOSE 8010
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8010"]

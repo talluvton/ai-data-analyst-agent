@@ -13,8 +13,10 @@ import json
 import httpx
 import pytest
 
-from app.config import Settings
-from app.main import create_app
+import agent.configuration as configuration
+from agent.engine import AgentTurn
+from config import Settings
+from main import create_app
 from tests.conftest import upload_ecommerce
 from tests.integration.conftest import parse_sse
 
@@ -193,9 +195,7 @@ async def test_deleting_workspace_during_turn_cancels_and_releases(agent_client)
     wid = (await upload_ecommerce(agent_client)).json()["workspace_id"]
     store = agent_client.app.state.store
     workspace = store.get(wid)
-    from app.agent.session import Turn
-
-    turn = Turn(workspace, agent_client.app.state.settings, "SCENARIO:full go")
+    turn = AgentTurn(workspace, agent_client.app.state.settings, "SCENARIO:full go")
     task = turn.start()
     await asyncio.sleep(0.5)
     await store.delete(wid)
@@ -205,9 +205,7 @@ async def test_deleting_workspace_during_turn_cancels_and_releases(agent_client)
 
 
 async def test_init_self_check_fails_closed(agent_client, monkeypatch) -> None:
-    import app.agent.options as options
-
-    monkeypatch.setattr(options, "EXPECTED_TOOLS", {*options.EXPECTED_TOOLS, "Bash"})
+    monkeypatch.setattr(configuration, "EXPECTED_TOOLS", {*configuration.EXPECTED_TOOLS, "Bash"})
     wid = (await upload_ecommerce(agent_client)).json()["workspace_id"]
     events = await _ask(agent_client, wid, "SCENARIO:full go")
     assert "error" in [e for e, _ in events]

@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-from app.data.profiling import profile_findings, profile_table
-from app.data.relationships import (
+from data.profiling import profile_findings, profile_table
+from data.relationships import (
     build_relationship,
     detect_relationships,
     orphan_findings,
     validate_relationship,
 )
-from app.errors import InvalidRelationshipError
+from errors import InvalidRelationshipError
 from tests.conftest import GROUND_TRUTH, csv_file, ecommerce_files
 
 

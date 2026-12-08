@@ -9,12 +9,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from app.agent.session import Turn
-from app.api.deps import get_app_settings, get_store
-from app.config import Settings
-from app.errors import TurnInProgressError
-from app.models.chat import ChatRequest
-from app.workspaces import WorkspaceStore
+from agent.engine import AgentTurn
+from api.deps import get_app_settings, get_store
+from config import Settings
+from errors import TurnInProgressError
+from models.chat import ChatRequest
+from workspace import WorkspaceStore
 
 router = APIRouter(prefix="/api/workspaces", tags=["chat"])
 
@@ -23,7 +23,7 @@ def _frame(event: str, data: object) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
-async def _stream(turn: Turn) -> AsyncIterator[bytes]:
+async def _stream(turn: AgentTurn) -> AsyncIterator[bytes]:
     try:
         async for item in turn.events():
             if item is None:
@@ -47,7 +47,7 @@ async def chat(
     ws = store.get(workspace_id)
     if ws.busy:
         raise TurnInProgressError("The agent is still answering the previous question.")
-    turn = Turn(ws, settings, body.message)
+    turn = AgentTurn(ws, settings, body.message)
     turn.start()
     return StreamingResponse(
         _stream(turn),

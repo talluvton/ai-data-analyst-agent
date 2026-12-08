@@ -7,8 +7,8 @@ import time
 import duckdb
 import pytest
 
-from app.data.database import WorkspaceDatabase, sanitize_db_error
-from app.errors import QueryError, QueryTimeoutError, WorkspaceClosedError
+from data.database import WorkspaceDatabase, sanitize_db_error
+from errors import QueryError, QueryTimeoutError, WorkspaceClosedError
 from tests.conftest import csv_file
 
 SLOW_SQL = "SELECT COUNT(*) FROM range(100000000) a, range(100000) b WHERE a.range * b.range = -1"

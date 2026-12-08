@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 import sys
 
-from app.data.sql_guard import validate_sql
-from app.logging_config import RedactingFilter, SafeFormatter, sql_fingerprint
+from data.sql_guard import validate_sql
+from logging_config import RedactingFilter, SafeFormatter, sql_fingerprint
 from tests.conftest import csv_file
 
 

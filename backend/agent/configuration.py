@@ -1,4 +1,9 @@
-"""The only place Claude Agent SDK options are built.
+"""The only place Claude Agent SDK options are built (used by ``agent/engine.py``).
+
+``build_agent_options`` registers the in-process MCP server (``mcp_servers={"data": ...}``), enables
+only the ``Skill`` tool plus the four data tools, loads the Agent Skills from the local plugin
+(``skills_plugin/``), resumes the SDK session (``resume``) and installs the ``PreToolUse`` gate.
+``check_init`` verifies the CLI's init message against exactly that configuration (fails closed).
 
 Pinned to claude-agent-sdk==0.2.190 (bundled CLI 2.1.337). The sandbox is verified end to end by
 the offline CLI integration tests (`uv run pytest -m cli`); re-run them after any SDK upgrade.
@@ -15,8 +20,8 @@ from typing import Any
 from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 from claude_agent_sdk.types import HookContext, McpSdkServerConfig
 
-from app.agent.prompt import SYSTEM_PROMPT
-from app.config import Settings
+from agent.prompts import SYSTEM_PROMPT
+from config import Settings
 
 log = logging.getLogger(__name__)
 

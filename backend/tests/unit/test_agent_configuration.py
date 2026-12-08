@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from app.agent.options import (
+from agent.configuration import (
     ALLOWED_MCP,
     BLOCKED_BUILTINS,
     SKILLS,
@@ -20,8 +20,8 @@ from app.agent.options import (
     make_tool_gate,
     neutralize_prompt,
 )
-from app.agent.prompt import SYSTEM_PROMPT
-from app.config import Settings
+from agent.prompts import SYSTEM_PROMPT
+from config import Settings
 
 SKILL_FILES = sorted((SKILLS_PLUGIN_DIR / "skills").glob("*/SKILL.md"))
 SAMPLE_DOMAIN_TERMS = [

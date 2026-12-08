@@ -51,13 +51,19 @@ Next.js UI ──REST/SSE──▶ FastAPI (api/) ──▶ agent/ ──▶ Cla
                                      relationships · SQL guard · charts
 ```
 
-| Layer | Responsibility |
+**Where things happen (all paths under `backend/`):**
+
+| Question | Answer |
 |---|---|
-| `app/agent/prompt.py` | Role, grounding, untrusted-data and language rules, tool contract |
-| `app/agent/skills_plugin/skills/*/SKILL.md` | Methodology loaded on demand (analysis, joins, charts) |
-| `app/agent/tools.py` | The four MCP tools: structured JSON results, actionable errors, UI artifacts |
-| `app/data/` | Enforcement: SQL guard, rejected-relationship blocking, limits, data integrity |
-| `app/workspaces.py` | Per-workspace DuckDB connection, temp dirs, relationships, transcript, idle TTL |
+| Where does a question enter the agent? | `api/chat.py` creates an `AgentTurn` and streams its events as SSE |
+| Where is the agent run? | `agent/engine.py`: `AgentTurn.start()` → `_run()` → `_ask_claude()` opens a `ClaudeSDKClient`, submits the question and maps SDK messages to events |
+| Where is the SDK configured? | `agent/configuration.py`: `build_agent_options` (the only place options are built), plus the tool gate and the init self-check |
+| Where are the tools registered? | `agent/tools.py`: `create_data_server` builds the in-process MCP server (`inspect_dataset`, `inspect_relationships`, `query_dataset`, `create_chart`), passed to the SDK as `mcp_servers={"data": ...}` |
+| Where are the skills registered? | `agent/skills_plugin/` is a local SDK plugin with three `SKILL.md` files; `build_agent_options` loads it and allows only these skills |
+| Where are sessions resumed? | The SDK keeps the conversation. `engine.py` stores the result's `session_id` on the workspace and passes it back as `resume` on the next question |
+| Where does data analysis run? | Inside the MCP tool handlers: SQL is validated by `data/sql_guard.py` and executed on the workspace's hardened DuckDB (`data/database.py`) |
+| Where is workspace state? | `workspace.py`: per-workspace DuckDB connection, profiles, relationships, transcript, session id, idle expiry and cleanup |
+| Where is the system prompt? | `agent/prompts.py` (rules only; methodology lives in the skills) |
 
 **Security model (summary)**
 
@@ -93,7 +99,7 @@ cp .env.example .env            # Windows (PowerShell): Copy-Item .env.example .
 ```bash
 cd backend
 uv sync
-uv run uvicorn app.main:app --port 8010 --reload
+uv run uvicorn main:app --port 8010 --reload
 ```
 
 **3. Start the frontend** on http://localhost:3001, in a second terminal:
@@ -235,10 +241,13 @@ independently calculated expected answers.
 
 ```text
 backend/
-  app/api/       REST + SSE routes (thin)
-  app/agent/     system prompt, SDK options and sandbox, MCP tools, agent turns, suggestions, skills
-  app/data/      CSV ingestion, hardened DuckDB, profiling, relationships, SQL guard, charts
-  app/models/    Pydantic API and tool models
+  main.py        FastAPI app (config.py, errors.py, logging_config.py alongside)
+  workspace.py   in-memory workspace state, expiry and cleanup
+  agent/         engine.py (agent turns), configuration.py (SDK options and sandbox), prompts.py,
+                 tools.py (MCP tools), suggestions.py, skills_plugin/ (Agent Skills)
+  api/           REST + SSE routes (thin)
+  data/          CSV ingestion, hardened DuckDB, profiling, relationships, SQL guard, charts
+  models/        Pydantic API and tool models
   tests/         unit, integration (incl. real CLI + mock API), opt-in live evals, fixtures
 frontend/        Next.js app: app/, components/, lib/ (API client, SSE, chat state), tests/
 demo-data/       two small CSV files for manual testing

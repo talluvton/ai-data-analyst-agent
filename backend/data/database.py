@@ -22,9 +22,9 @@ from typing import Any, TypeVar
 import duckdb
 import pandas as pd
 
-from app.data.ingestion import ParsedCsv
-from app.errors import QueryError, QueryTimeoutError, WorkspaceClosedError
-from app.models.workspace import QualityFinding
+from data.ingestion import ParsedCsv
+from errors import QueryError, QueryTimeoutError, WorkspaceClosedError
+from models.workspace import QualityFinding
 
 log = logging.getLogger(__name__)
 

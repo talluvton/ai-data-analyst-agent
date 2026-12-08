@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from app.config import Settings
-from app.workspaces import WorkspaceStore
+from config import Settings
+from workspace import WorkspaceStore
 
 
 def get_store(request: Request) -> WorkspaceStore:

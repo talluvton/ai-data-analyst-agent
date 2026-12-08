@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.data.database import QueryResult
-from app.errors import ChartError
-from app.models.charts import ChartSeries, ChartSpec, ChartType
+from data.database import QueryResult
+from errors import ChartError
+from models.charts import ChartSeries, ChartSpec, ChartType
 
 MAX_PIE_SLICES = 12
 

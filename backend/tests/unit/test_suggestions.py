@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from app.agent.suggestions import (
+from agent.suggestions import (
     generate_suggestions,
     heuristic_suggestions,
     overview_for_prompt,
     parse_ai_suggestions,
     refresh_suggestions,
 )
-from app.data.profiling import profile_findings, profile_table
-from app.data.relationships import detect_relationships
-from app.models.chat import Suggestion
+from data.profiling import profile_findings, profile_table
+from data.relationships import detect_relationships
+from models.chat import Suggestion
 from tests.conftest import ecommerce_files
 
 

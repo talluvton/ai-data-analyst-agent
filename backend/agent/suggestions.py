@@ -1,25 +1,34 @@
 """Suggested questions: one optional tool-less AI call, plus deterministic heuristics.
 
-Heuristics are domain-agnostic (they only use column roles from the profiles). After relationship
-changes, suggestions are refreshed deterministically with no AI call.
+Entry point: ``workspace_suggestions(ws, settings)``. Heuristics are domain-agnostic (they only use
+column roles from the profiles). After relationship changes, suggestions are refreshed
+deterministically with no AI call (``refresh_suggestions``).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
 from collections.abc import Awaitable, Callable
+from functools import partial
 
+from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock, query
 from pydantic import BaseModel, ValidationError
 
-from app.models.chat import Suggestion
-from app.models.relationships import Relationship
-from app.models.workspace import ColumnProfile, QualityFinding, TableProfile
+from agent.configuration import build_suggestion_options, neutralize_prompt
+from config import Settings
+from errors import AgentError
+from models.chat import Suggestion
+from models.relationships import Relationship
+from models.workspace import ColumnProfile, QualityFinding, TableProfile
+from workspace import Workspace
 
 log = logging.getLogger(__name__)
 
 MIN_SUGGESTIONS, MAX_SUGGESTIONS = 4, 6
+AI_TIMEOUT_S = 60
 
 
 def _measure(p: TableProfile) -> ColumnProfile | None:
@@ -251,3 +260,26 @@ async def generate_suggestions(
     if len(ai) < MIN_SUGGESTIONS:
         return _merge(ai, heuristics)[:MAX_SUGGESTIONS]
     return ai
+
+
+async def ask_model(ws: Workspace, settings: Settings, prompt: str) -> str:
+    """One tool-less SDK call: no tools, MCP servers or skills (``build_suggestion_options``)."""
+    options = build_suggestion_options(settings, cwd=ws.cwd, config_dir=ws.config_dir)
+    texts: list[str] = []
+
+    async def collect() -> None:
+        async for msg in query(prompt=neutralize_prompt(prompt), options=options):
+            if isinstance(msg, AssistantMessage):
+                texts.extend(b.text for b in msg.content if isinstance(b, TextBlock))
+            elif isinstance(msg, ResultMessage) and msg.is_error:
+                raise AgentError("The suggestions request failed.")
+
+    await asyncio.wait_for(collect(), timeout=AI_TIMEOUT_S)
+    return "\n".join(texts)
+
+
+async def workspace_suggestions(ws: Workspace, settings: Settings) -> list[Suggestion]:
+    """Suggestions for a new workspace: AI when enabled and a key is set, heuristics otherwise."""
+    use_ai = settings.ai_suggestions and settings.anthropic_api_key is not None
+    ai_call = partial(ask_model, ws, settings) if use_ai else None
+    return await generate_suggestions(ws.profiles, ws.relationships, ws.findings, ai_call)

@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.data.database import WorkspaceDatabase, quote_ident, to_json_value
-from app.data.ingestion import ParsedCsv
-from app.models.workspace import ColumnProfile, QualityFinding, SemanticType, TableProfile
+from data.database import WorkspaceDatabase, quote_ident, to_json_value
+from data.ingestion import ParsedCsv
+from models.workspace import ColumnProfile, QualityFinding, SemanticType, TableProfile
 
 SAMPLE_ROWS = 5
 _ID_NAME = re.compile(r"(^id$|_id$|^id_|code$|_key$|^key$|_no$|number$|^uuid$|_uuid$)", re.I)

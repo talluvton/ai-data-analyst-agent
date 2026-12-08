@@ -6,16 +6,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile, status
 
-from app.agent.session import ai_complete
-from app.agent.suggestions import generate_suggestions, refresh_suggestions
-from app.api.deps import get_app_settings, get_store
-from app.config import Settings
-from app.data.ingestion import UploadedFile
-from app.errors import FileTooLargeError, TooManyFilesError, TurnInProgressError
-from app.models.chat import SuggestionsResponse, WorkspaceState
-from app.models.relationships import Relationship, RelationshipCreate, RelationshipUpdate
-from app.models.workspace import WorkspaceOverview
-from app.workspaces import Workspace, WorkspaceStore
+from agent.suggestions import refresh_suggestions, workspace_suggestions
+from api.deps import get_app_settings, get_store
+from config import Settings
+from data.ingestion import UploadedFile
+from errors import FileTooLargeError, TooManyFilesError, TurnInProgressError
+from models.chat import SuggestionsResponse, WorkspaceState
+from models.relationships import Relationship, RelationshipCreate, RelationshipUpdate
+from models.workspace import WorkspaceOverview
+from workspace import Workspace, WorkspaceStore
 
 router = APIRouter(prefix="/api/workspaces", tags=["workspaces"])
 
@@ -71,16 +70,7 @@ async def get_suggestions(
     ws = store.get(workspace_id)
     async with ws.lock:
         if ws.suggestions is None:
-            use_ai = settings.ai_suggestions and settings.anthropic_api_key is not None
-
-            async def call(prompt: str) -> str:
-                return await ai_complete(ws, settings, prompt)
-
-            ws.suggestions = await ws.track(
-                generate_suggestions(
-                    ws.profiles, ws.relationships, ws.findings, call if use_ai else None
-                )
-            )
+            ws.suggestions = await ws.track(workspace_suggestions(ws, settings))
     return SuggestionsResponse(suggestions=ws.suggestions)
 
 

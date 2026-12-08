@@ -6,8 +6,8 @@ from collections.abc import AsyncIterator, Iterator
 import httpx
 import pytest
 
-from app.config import Settings
-from app.main import create_app
+from config import Settings
+from main import create_app
 from tests.support.mock_anthropic import MockState, start_mock
 
 

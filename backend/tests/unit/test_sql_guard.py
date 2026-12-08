@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.data.sql_guard import validate_sql
-from app.errors import SqlGuardError
-from app.models.relationships import Relationship, RelationshipEvidence
+from data.sql_guard import validate_sql
+from errors import SqlGuardError
+from models.relationships import Relationship, RelationshipEvidence
 
 SCHEMA = {
     "orders": {"id": "BIGINT", "customer_id": "BIGINT", "amount": "DOUBLE", "Region": "VARCHAR"},

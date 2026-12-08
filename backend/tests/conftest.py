@@ -15,8 +15,8 @@ os.environ["DAA_DISABLE_DOTENV"] = "1"
 
 import httpx
 
-from app.data.database import WorkspaceDatabase
-from app.data.ingestion import Limits, ParsedCsv, UploadedFile, parse_files
+from data.database import WorkspaceDatabase
+from data.ingestion import Limits, ParsedCsv, UploadedFile, parse_files
 
 # E-commerce fixture collection (tests and evals only; not part of the application).
 FIXTURES = Path(__file__).resolve().parent / "fixtures"

@@ -12,12 +12,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.chat import router as chat_router
-from app.api.workspaces import router as workspaces_router
-from app.config import REPO_ROOT, Settings, load_settings
-from app.errors import AppError
-from app.logging_config import configure_logging
-from app.workspaces import WorkspaceStore
+from api.chat import router as chat_router
+from api.workspace_routes import router as workspace_router
+from config import REPO_ROOT, Settings, load_settings
+from errors import AppError
+from logging_config import configure_logging
+from workspace import WorkspaceStore
 
 log = logging.getLogger(__name__)
 
@@ -85,7 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def health() -> dict[str, object]:
         return {"status": "ok", "agent_configured": settings.anthropic_api_key is not None}
 
-    app.include_router(workspaces_router)
+    app.include_router(workspace_router)
     app.include_router(chat_router)
     return app
 

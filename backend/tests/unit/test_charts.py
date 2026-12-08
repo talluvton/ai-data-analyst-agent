@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.data.charts import build_chart_spec
-from app.data.database import QueryResult
-from app.errors import ChartError
+from data.charts import build_chart_spec
+from data.database import QueryResult
+from errors import ChartError
 
 
 def result(rows: list[dict], truncated: bool = False) -> QueryResult:

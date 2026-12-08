@@ -2,6 +2,8 @@
 
 Each workspace owns its DuckDB connection, temp directory (agent cwd + Claude config dir),
 relationships, transcript and agent session id. Nothing here is shared between workspaces.
+This module holds state only; agent turns run in ``agent/engine.py`` and the SDK keeps the
+conversation itself (resumed by ``session_id``).
 Release order: cancel and await the running turn (which closes its SDK client and CLI
 process), then close DuckDB (which interrupts and drains in-flight queries), then remove files.
 """
@@ -21,26 +23,26 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
-from app.config import Settings
-from app.data.database import WorkspaceDatabase
-from app.data.ingestion import Limits, UploadedFile, parse_files
-from app.data.profiling import profile_findings, profile_table
-from app.data.relationships import (
+from config import Settings
+from data.database import WorkspaceDatabase
+from data.ingestion import Limits, UploadedFile, parse_files
+from data.profiling import profile_findings, profile_table
+from data.relationships import (
     build_relationship,
     detect_relationships,
     orphan_findings,
     validate_relationship,
 )
-from app.errors import (
+from errors import (
     InvalidRelationshipError,
     RelationshipNotFoundError,
     TurnInProgressError,
     WorkspaceLimitError,
     WorkspaceNotFoundError,
 )
-from app.models.chat import Message, Suggestion
-from app.models.relationships import Relationship, RelationshipCreate, RelationshipUpdate
-from app.models.workspace import QualityFinding, TableProfile, WorkspaceOverview
+from models.chat import Message, Suggestion
+from models.relationships import Relationship, RelationshipCreate, RelationshipUpdate
+from models.workspace import QualityFinding, TableProfile, WorkspaceOverview
 
 log = logging.getLogger(__name__)
 

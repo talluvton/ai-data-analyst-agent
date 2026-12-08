@@ -17,8 +17,8 @@ from pathlib import PurePath
 
 import pandas as pd
 
-from app.errors import FileTooLargeError, InvalidCsvError, TooManyFilesError
-from app.models.workspace import Encoding, QualityFinding
+from errors import FileTooLargeError, InvalidCsvError, TooManyFilesError
+from models.workspace import Encoding, QualityFinding
 
 log = logging.getLogger(__name__)
 

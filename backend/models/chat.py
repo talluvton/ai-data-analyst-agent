@@ -7,8 +7,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.charts import ChartSpec
-from app.models.workspace import WorkspaceOverview
+from models.charts import ChartSpec
+from models.workspace import WorkspaceOverview
 
 
 class QueryArtifact(BaseModel):

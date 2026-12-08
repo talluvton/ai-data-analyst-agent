@@ -219,7 +219,7 @@ async def test_idle_expiry_and_workspace_limit(client: httpx.AsyncClient) -> Non
 
 
 async def test_shutdown_releases_all(settings) -> None:
-    from app.main import create_app
+    from main import create_app
 
     app = create_app(settings)
     async with app.router.lifespan_context(app):

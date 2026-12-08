@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from app.models.relationships import Relationship
+from models.relationships import Relationship
 
 SemanticType = Literal["numeric", "categorical", "datetime", "text", "boolean", "identifier"]
 Encoding = Literal["utf-8", "utf-8-sig", "windows-1255"]

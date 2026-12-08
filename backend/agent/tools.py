@@ -18,14 +18,14 @@ from claude_agent_sdk import SdkMcpTool, create_sdk_mcp_server, tool
 from claude_agent_sdk.types import McpSdkServerConfig
 from pydantic import BaseModel, Field, ValidationError
 
-from app.config import Settings
-from app.data.charts import build_chart_spec
-from app.data.database import QueryResult
-from app.data.sql_guard import GuardResult, validate_sql
-from app.errors import AppError
-from app.models.charts import ChartType
-from app.models.chat import ChartArtifact, QueryArtifact
-from app.workspaces import Workspace
+from config import Settings
+from data.charts import build_chart_spec
+from data.database import QueryResult
+from data.sql_guard import GuardResult, validate_sql
+from errors import AppError
+from models.charts import ChartType
+from models.chat import ChartArtifact, QueryArtifact
+from workspace import Workspace
 
 log = logging.getLogger(__name__)
 
